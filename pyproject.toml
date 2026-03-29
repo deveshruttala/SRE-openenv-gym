@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openenv-incidentgym"
+version = "0.1.0"
+description = "IncidentGym — SRE incident response simulation for OpenEnv"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "openenv-core[core]>=0.2.2",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "pydantic>=2.0",
+    "requests>=2.28.0",
+    "openai>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+server = "incidentgym.server.app:main"
+
+[tool.setuptools]
+include-package-data = true
+package-dir = { "incidentgym" = "incidentgym", "incidentgym.server" = "server" }
+packages = ["incidentgym", "incidentgym.baseline", "incidentgym.server"]
+
+[tool.setuptools.package-data]
+incidentgym = ["data/tasks/*.json"]

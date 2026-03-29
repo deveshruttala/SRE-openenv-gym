@@ -1,0 +1,85 @@
+{
+  "task_id": "medium_db_overload",
+  "difficulty": "medium",
+  "summary": "db-service connection pool exhaustion; checkout and sessions APIs are timing out.",
+  "alerts": [
+    "db-service latency_p99 > 800ms",
+    "Growing timeout errors on session-service"
+  ],
+  "root_cause": "db_overload",
+  "expected_resolution": {
+    "root_cause": "db_overload",
+    "resolution": "scale_db"
+  },
+  "required_observations": [
+    "inspect_metrics:db-service",
+    "inspect_logs:db-service"
+  ],
+  "optional_observations": [
+    "inspect_dependencies:session-service",
+    "flush_cache:session-service"
+  ],
+  "optimal_actions": [
+    "scale_service:db-service:4",
+    "resolve_incident:db_overload:scale_db"
+  ],
+  "forbidden_actions": [
+    "rollback_service:auth-service:v1.0.0",
+    "restart_service:api-gateway"
+  ],
+  "max_steps": 12,
+  "initial_state": {
+    "incident_status": "open",
+    "cache_hit_rate": 0.31,
+    "services": {
+      "db-service": {
+        "status": "degraded",
+        "replicas": 2,
+        "cpu": 92.0,
+        "memory": 88.0,
+        "latency_ms": 920.0,
+        "error_rate": 0.19,
+        "version": "v3.1.0"
+      },
+      "session-service": {
+        "status": "degraded",
+        "replicas": 3,
+        "cpu": 71.0,
+        "memory": 64.0,
+        "latency_ms": 640.0,
+        "error_rate": 0.11,
+        "version": "v2.3.1"
+      },
+      "api-gateway": {
+        "status": "healthy",
+        "replicas": 4,
+        "cpu": 48.0,
+        "memory": 52.0,
+        "latency_ms": 120.0,
+        "error_rate": 0.02,
+        "version": "v2.1.0"
+      }
+    },
+    "visible_logs": [],
+    "visible_metrics": []
+  },
+  "dependencies": {
+    "session-service": ["db-service"],
+    "api-gateway": ["session-service"]
+  },
+  "logs": {
+    "db-service": [
+      "[WARN] connection pool exhausted (200/200)",
+      "[WARN] query latency p99 910ms",
+      "[ERROR] timeout waiting for connection"
+    ],
+    "session-service": [
+      "[WARN] downstream db-service slow",
+      "[INFO] retries to db: 1.4k/min"
+    ]
+  },
+  "metrics": {
+    "db-service": "pool_in_use=200 pool_max=200 cpu=92% latency_p99=920ms",
+    "session-service": "latency_p99=640ms error_rate=11% upstream_db_timeouts=400/min"
+  }
+}

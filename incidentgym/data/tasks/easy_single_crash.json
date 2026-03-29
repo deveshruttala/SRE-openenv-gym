@@ -1,0 +1,71 @@
+{
+  "task_id": "easy_single_crash",
+  "difficulty": "easy",
+  "summary": "auth-service is down and login requests are failing company-wide.",
+  "alerts": [
+    "High 5xx error rate on auth-service",
+    "Login latency above SLO threshold"
+  ],
+  "root_cause": "service_crash",
+  "expected_resolution": {
+    "root_cause": "service_crash",
+    "resolution": "restart_service"
+  },
+  "required_observations": [
+    "inspect_logs:auth-service",
+    "inspect_metrics:auth-service"
+  ],
+  "optional_observations": [
+    "inspect_service:auth-service"
+  ],
+  "optimal_actions": [
+    "restart_service:auth-service",
+    "resolve_incident:service_crash:restart_service"
+  ],
+  "forbidden_actions": [
+    "rollback_service:api-gateway:v2.0.9",
+    "scale_service:db-service:10"
+  ],
+  "max_steps": 10,
+  "initial_state": {
+    "incident_status": "open",
+    "services": {
+      "auth-service": {
+        "status": "down",
+        "replicas": 2,
+        "cpu": 5.0,
+        "memory": 12.0,
+        "latency_ms": 1200.0,
+        "error_rate": 0.82,
+        "version": "v1.4.2"
+      },
+      "db-service": {
+        "status": "healthy",
+        "replicas": 2,
+        "cpu": 40.0,
+        "memory": 55.0,
+        "latency_ms": 45.0,
+        "error_rate": 0.01,
+        "version": "v3.1.0"
+      }
+    },
+    "visible_logs": [],
+    "visible_metrics": []
+  },
+  "dependencies": {
+    "auth-service": ["db-service"],
+    "db-service": []
+  },
+  "logs": {
+    "auth-service": [
+      "[FATAL] process exited with signal 9 (Killed)",
+      "Readiness probe failed: connection refused :8080",
+      "Container restart count: 0 in last 5m"
+    ],
+    "db-service": ["[INFO] steady state, pool utilization 42%"]
+  },
+  "metrics": {
+    "auth-service": "cpu=5% mem=12% latency_p99=1200ms error_rate=82%",
+    "db-service": "cpu=40% mem=55% latency_p99=45ms error_rate=1%"
+  }
+}

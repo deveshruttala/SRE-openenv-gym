@@ -1,0 +1,7 @@
+# Pin via pyproject.toml / uv.lock in production; this file is a convenience mirror.
+openenv-core[core]>=0.2.2
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.0
+requests>=2.28.0
+openai>=1.0.0

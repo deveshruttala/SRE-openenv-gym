@@ -1,0 +1,104 @@
+{
+  "task_id": "hard_cascading_failure",
+  "difficulty": "hard",
+  "summary": "Bad canary deploy on api-gateway caused retry storms, queue buildup, and auth saturation.",
+  "alerts": [
+    "api-gateway error_rate elevated",
+    "queue-service depth critical",
+    "auth-service latency SLO breach"
+  ],
+  "root_cause": "bad_deploy",
+  "expected_resolution": {
+    "root_cause": "bad_deploy",
+    "resolution": "rollback_and_stabilize"
+  },
+  "required_observations": [
+    "inspect_logs:api-gateway",
+    "inspect_metrics:api-gateway"
+  ],
+  "optional_observations": [
+    "inspect_dependencies:api-gateway",
+    "run_synthetic_probe:api-gateway_health",
+    "enable_circuit_breaker:api-gateway"
+  ],
+  "optimal_actions": [
+    "rollback_service:api-gateway:v2.0.9",
+    "restart_service:queue-service",
+    "resolve_incident:bad_deploy:rollback_and_stabilize"
+  ],
+  "forbidden_actions": [
+    "rollback_service:auth-service:v1.0.0",
+    "scale_service:db-service:1"
+  ],
+  "max_steps": 14,
+  "initial_state": {
+    "incident_status": "open",
+    "queue_depth": 18500,
+    "cache_hit_rate": 0.22,
+    "services": {
+      "api-gateway": {
+        "status": "degraded",
+        "replicas": 2,
+        "cpu": 91.0,
+        "memory": 79.0,
+        "latency_ms": 890.0,
+        "error_rate": 0.29,
+        "version": "v2.1.0"
+      },
+      "auth-service": {
+        "status": "degraded",
+        "replicas": 3,
+        "cpu": 86.0,
+        "memory": 72.0,
+        "latency_ms": 740.0,
+        "error_rate": 0.21,
+        "version": "v1.8.2"
+      },
+      "queue-service": {
+        "status": "degraded",
+        "replicas": 2,
+        "cpu": 78.0,
+        "memory": 81.0,
+        "latency_ms": 910.0,
+        "error_rate": 0.18,
+        "version": "v4.2.0"
+      },
+      "db-service": {
+        "status": "healthy",
+        "replicas": 3,
+        "cpu": 44.0,
+        "memory": 58.0,
+        "latency_ms": 55.0,
+        "error_rate": 0.02,
+        "version": "v3.1.0"
+      }
+    },
+    "visible_logs": [],
+    "visible_metrics": []
+  },
+  "dependencies": {
+    "api-gateway": ["auth-service", "queue-service"],
+    "auth-service": ["db-service"],
+    "queue-service": ["db-service"]
+  },
+  "logs": {
+    "api-gateway": [
+      "[ERROR] canary v2.1.0: increased 5xx from dependency timeouts",
+      "[WARN] retry budget exceeded for /v1/checkout",
+      "[INFO] previous stable image: v2.0.9"
+    ],
+    "auth-service": [
+      "[WARN] token validation latency high",
+      "[WARN] surge of requests from api-gateway retries"
+    ],
+    "queue-service": [
+      "[ERROR] backlog 18.5k messages",
+      "[WARN] consumers falling behind"
+    ]
+  },
+  "metrics": {
+    "api-gateway": "error_rate=29% latency_p99=890ms version=v2.1.0",
+    "auth-service": "latency_p99=740ms error_rate=21%",
+    "queue-service": "depth=18500 ingest=4.2k/s drain=2.1k/s"
+  }
+}
